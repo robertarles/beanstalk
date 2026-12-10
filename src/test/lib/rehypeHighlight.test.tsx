@@ -1,0 +1,62 @@
+import { describe, it, expect } from 'vitest'
+import { render } from '@testing-library/react'
+import ReactMarkdown from 'react-markdown'
+import remarkGfm from 'remark-gfm'
+import { rehypeHighlight } from '../../lib/rehypeHighlight'
+
+function md(src: string) {
+  return render(
+    <ReactMarkdown remarkPlugins={[remarkGfm]} rehypePlugins={[rehypeHighlight]}>
+      {src}
+    </ReactMarkdown>,
+  ).container
+}
+
+describe('rehypeHighlight', () => {
+  it('highlights a yaml block into hljs spans and keeps the text intact', () => {
+    const c = md('```yaml\nowner: robert\ncount: 3\n```')
+    const code = c.querySelector('pre code')!
+    expect(code.className).toContain('hljs')
+    expect(code.className).toContain('language-yaml')
+    expect(code.querySelectorAll('span[class^="hljs-"]').length).toBeGreaterThan(0)
+    expect(code.textContent).toBe('owner: robert\ncount: 3\n')
+  })
+
+  it.each(['bash', 'go', 'json', 'python', 'toml', 'diff', 'sh', 'yml'])(
+    'highlights %s',
+    (lang) => {
+      const c = md('```' + lang + '\n# x\nfoo = "a"\n```')
+      expect(c.querySelector('pre code')!.className).toContain('hljs')
+    },
+  )
+
+  it('renders an unknown-language block as plain text without error', () => {
+    const c = md('```klingon\nnuqneH\n```')
+    const code = c.querySelector('pre code')!
+    expect(code.textContent).toBe('nuqneH\n')
+    expect(code.className).not.toContain('hljs')
+    expect(code.querySelector('span')).toBeNull()
+  })
+
+  it('renders a block with no language as plain text', () => {
+    const c = md('```\nplain\n```')
+    const code = c.querySelector('pre code')!
+    expect(code.textContent).toBe('plain\n')
+    expect(code.querySelector('span')).toBeNull()
+  })
+
+  it('keeps <script> text in a code block as text, not an element', () => {
+    for (const lang of ['yaml', 'go', 'klingon']) {
+      const c = md('```' + lang + '\n<script>window.__pwned = 1</script>\n```')
+      expect(c.querySelector('script')).toBeNull()
+      expect(c.querySelector('pre code')!.textContent).toContain('<script>window.__pwned = 1</script>')
+      expect((window as unknown as Record<string, unknown>).__pwned).toBeUndefined()
+    }
+  })
+
+  it('leaves raw HTML in markdown inert', () => {
+    const c = md('<script>window.__pwned = 1</script>\n\n<b>hi</b>')
+    expect(c.querySelector('script')).toBeNull()
+    expect(c.querySelector('b')).toBeNull()
+  })
+})

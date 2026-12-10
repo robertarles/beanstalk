@@ -50,3 +50,21 @@ input, textarea, [contenteditable] {
 .stale-pulse {
   animation: stalePulse 1.2s ease-in-out infinite;
 }
+
+/*
+ * Syntax highlighting for fenced code blocks in the preview pane
+ * (src/lib/rehypeHighlight.ts). `pre` is always dark (gray-900/950), so the
+ * palette is one muted dark theme for both modes. Keep luminance low.
+ */
+code.hljs { color: #d1d5db; }
+.hljs-comment, .hljs-quote { color: #6b7280; font-style: italic; }
+.hljs-keyword, .hljs-selector-tag, .hljs-literal, .hljs-built_in { color: #a78bfa; }
+.hljs-attr, .hljs-attribute, .hljs-name, .hljs-tag { color: #7dd3fc; }
+.hljs-string, .hljs-regexp, .hljs-addition { color: #86b896; }
+.hljs-number, .hljs-symbol, .hljs-bullet { color: #d4a373; }
+.hljs-title, .hljs-section, .hljs-type, .hljs-class { color: #e5c07b; }
+.hljs-variable, .hljs-template-variable, .hljs-params { color: #c9a0a0; }
+.hljs-meta, .hljs-doctag { color: #9ca3af; }
+.hljs-deletion { color: #d98080; }
+.hljs-emphasis { font-style: italic; }
+.hljs-strong { font-weight: 600; }

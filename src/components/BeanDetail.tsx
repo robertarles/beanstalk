@@ -4,6 +4,7 @@ import { openBeanInEditor, openUrl } from '../lib/tauri';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { isAllowedUrl } from '../lib/markdown';
+import { rehypeHighlight } from '../lib/rehypeHighlight';
 import { remarkWikilink } from '../lib/remarkWikilink';
 import { buildBeanIndex, resolveWikilink, wikilinkTitle } from '../lib/resolveWikilink';
 import { EMPTY_PREFIX_MAP, type PrefixMap } from '../lib/prefixMap';
@@ -893,6 +894,7 @@ export const BeanDetail = memo(function BeanDetail({
           <div className="prose prose-sm dark:prose-invert max-w-none">
             <ReactMarkdown
               remarkPlugins={[remarkGfm, remarkWikilink]}
+              rehypePlugins={[rehypeHighlight]}
               components={{
                 // @ts-expect-error `wikilink` is the custom element remarkWikilink emits.
                 wikilink: ({target, display}: {target?: string; display?: string}) => (
