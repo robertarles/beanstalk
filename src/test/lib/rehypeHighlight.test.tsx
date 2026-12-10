@@ -59,4 +59,30 @@ describe('rehypeHighlight', () => {
     expect(c.querySelector('script')).toBeNull()
     expect(c.querySelector('b')).toBeNull()
   })
+
+  describe('size guard', () => {
+    it.each(['toml', 'bash'])('leaves a 40,000-char single line in %s plain, quickly', (lang) => {
+      const start = performance.now()
+      const c = md('```' + lang + '\n' + 'a'.repeat(40_000) + '\n```')
+      const elapsed = performance.now() - start
+      const code = c.querySelector('pre code')!
+      expect(code.className).not.toContain('hljs')
+      expect(code.querySelector('span')).toBeNull()
+      expect(code.textContent).toBe('a'.repeat(40_000) + '\n')
+      expect(elapsed).toBeLessThan(500)
+    })
+
+    it('leaves a block over the total limit plain', () => {
+      const line = 'key: value\n'
+      const c = md('```yaml\n' + line.repeat(2_000) + '\n```')
+      expect(c.querySelector('pre code')!.className).not.toContain('hljs')
+    })
+
+    it('still highlights a block just under both limits', () => {
+      const line = 'k: ' + 'v'.repeat(996) // 999 chars, under the line limit
+      const body = Array(19).fill(line).join('\n') // ~19,000 chars, under total
+      const c = md('```yaml\n' + body + '\n```')
+      expect(c.querySelector('pre code')!.className).toContain('hljs')
+    })
+  })
 })

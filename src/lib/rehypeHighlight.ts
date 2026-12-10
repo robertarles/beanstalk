@@ -15,6 +15,19 @@ import yaml from 'highlight.js/lib/languages/yaml';
  */
 const lowlight = createLowlight({ bash, diff, go, json, python, ini, yaml });
 
+/**
+ * Size guard. highlight.js grammars (ini/toml, bash) go quadratic on one long
+ * unbroken line: ~5 s for 40,000 chars of ini, and the preview freezes while
+ * it runs. Blocks over either limit stay plain text.
+ */
+export const MAX_HIGHLIGHT_CHARS = 20_000;
+export const MAX_HIGHLIGHT_LINE = 1_000;
+
+function tooLarge(text: string): boolean {
+  if (text.length > MAX_HIGHLIGHT_CHARS) return true;
+  return text.split('\n').some((l) => l.length > MAX_HIGHLIGHT_LINE);
+}
+
 function textOf(node: ElementContent): string {
   if (node.type === 'text') return node.value;
   if (node.type === 'element') return node.children.map(textOf).join('');
@@ -41,7 +54,9 @@ function walk(node: Root | Element): void {
       // Unknown or missing language: leave the block as plain text.
       if (code && lang && lowlight.registered(lang)) {
         try {
-          const result = lowlight.highlight(lang, textOf(code));
+          const text = textOf(code);
+          if (tooLarge(text)) continue;
+          const result = lowlight.highlight(lang, text);
           code.children = result.children as ElementContent[];
           const classes = code.properties.className as string[];
           code.properties.className = ['hljs', ...classes];
